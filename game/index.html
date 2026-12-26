@@ -7,6 +7,8 @@
 <meta name="description" content="Thả một con mèo vào văn phòng sau giờ làm. Phá mọi thứ, tìm ghi chú mật, lật tẩy các phe nhóm. Chơi ngay trên trình duyệt.">
 <meta name="theme-color" content="#24443f">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -17,13 +19,16 @@
 <symbol id="i-fish" viewBox="0 0 24 24"><path d="M1 12c3-5 10-7 15-1l6-5c-1 4-1 8 0 12l-6-5c-5 6-12 4-15-1z"/></symbol>
 <symbol id="i-pause" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></symbol>
 <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 4-8 8 8 8" fill="none" stroke="currentColor" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-laser" viewBox="0 0 24 24"><path d="m3 18 9-9 3 3-9 9zM13 8l2-2 3 3-2 2z"/><circle cx="20.500" cy="3.500" r="2.500"/></symbol>
+<symbol id="i-nip" viewBox="0 0 24 24"><path d="M11 22c0-5-1-8-3-10-3 1-6 0-7-4 4-1 7 0 8.500 3C9 7 10 4 12 1c2 3 3 6 2.500 10C16 8 19 7 23 8c-1 4-4 5-7 4-2 2-3 5-3 10z"/></symbol>
+<symbol id="i-hide" viewBox="0 0 24 24"><path d="M4 10h16v11H4zM1 5l4-3 5 6H5zM23 5l-4-3-5 6h5z"/></symbol>
 </defs></svg>
 
 <div id="hud" hidden>
   <div class="bar"><button class="ic" id="b-pause" aria-label="Tạm dừng"><svg><use href="#i-pause"/></svg></button>
     <div class="dmg"><small id="where">Thiệt hại</small><b id="score">0 ₫</b><i class="meter" id="meter"><em></em><s></s><s></s></i></div>
     <button class="boss" data-boss>Sếp tới!</button></div>
-  <div class="look"><input type="range" id="pan" min="0" max="1000" value="0" aria-label="Nhìn quanh văn phòng"></div>
+  <div class="look"><div id="toys"></div><input type="range" id="pan" min="0" max="1000" value="0" aria-label="Nhìn quanh văn phòng"></div>
   <div class="foot"><div class="jumps" id="jumps"></div><div id="tip" role="status"></div><button id="b-end" class="go" hidden>Kết thúc ca</button></div>
 </div>
 
@@ -32,7 +37,7 @@
   <p class="lead">Phá văn phòng.<br>Lật tẩy các phe nhóm.</p>
   <button class="go big" id="b-play"></button>
   <div class="two"><button id="b-day"></button><button id="b-ot"></button></div>
-  <button id="b-files" class="files"></button>
+  <div class="two"><button id="b-files" class="files"></button><button id="b-build" class="files alt"></button></div>
   <section id="mis" aria-label="Việc hôm nay"></section>
   <nav><button id="b-map">Các tầng</button><button id="b-cats">Đàn mèo</button><button id="b-set">Cài đặt</button></nav>
 </main>
@@ -40,10 +45,13 @@
 <main id="map" class="screen sheet" hidden><header><button class="ic" data-home aria-label="Về trang đầu"><svg><use href="#i-back"/></svg></button><h2>Toà nhà</h2><span class="purse"></span></header><div id="floors"></div></main>
 <main id="cats" class="screen sheet" hidden><header><button class="ic" data-home aria-label="Về trang đầu"><svg><use href="#i-back"/></svg></button><h2>Đàn mèo</h2><span class="purse"></span></header><div id="catlist"></div><h3>Phụ kiện</h3><div id="hatlist"></div></main>
 <main id="files" class="screen sheet" hidden><header><button class="ic" data-home aria-label="Về trang đầu"><svg><use href="#i-back"/></svg></button><h2>Hồ sơ mật</h2><span class="purse"></span></header><div id="filelist"></div></main>
+<main id="build" class="screen" hidden><header><button class="ic" data-home aria-label="Về trang đầu"><svg><use href="#i-back"/></svg></button><h2>Xây văn phòng</h2></header><div id="buildform"></div><footer><button class="go" id="b-try">Vào phá thử</button><button id="b-send">Gửi link</button></footer></main>
 <main id="set" class="screen sheet" hidden><header><button class="ic" data-home aria-label="Về trang đầu"><svg><use href="#i-back"/></svg></button><h2>Cài đặt</h2></header>
   <label class="row"><span>Âm thanh<small>Mặc định tắt, vì bạn đang ở văn phòng.</small></span><input type="checkbox" id="s-snd"></label>
   <label class="row"><span>Rung màn hình<small>Tắt nếu thấy chóng mặt.</small></span><input type="checkbox" id="s-shake"></label>
   <div class="row"><span>Phím tắt<small>Mũi tên để ngắm, phím cách để nhảy hoặc dùng chiêu, B để gọi bảng tính, Esc để tạm dừng.</small></span></div>
+  <label class="row"><span>Ngôn ngữ<small data-raw>Tiếng Việt, English</small></span><select id="s-lang" data-raw><option value="vi">Tiếng Việt</option><option value="en">English</option></select></label>
+  <div class="row" id="app"><span>Cài lên máy<small>Chơi được cả khi không có mạng. Trên iPhone: bấm Chia sẻ rồi chọn "Thêm vào MH chính".</small></span><button id="b-app" hidden>Cài</button></div>
   <h3>Tài khoản</h3><div id="acc"></div>
 </main>
 

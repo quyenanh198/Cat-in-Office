@@ -1,5 +1,6 @@
 // Optional account. The password never leaves the browser: it is stretched here and only the result is sent.
 import * as P from './save.js';
+import { tr } from './lang.js';
 
 const FLAG = 'meoquay.acc';
 const get = () => { try { return localStorage.getItem(FLAG) || ''; } catch { return ''; } };
@@ -12,9 +13,9 @@ const OFF = 'Chưa kết nối được máy chủ. Tiến độ vẫn lưu trê
 
 async function call(method, path, body) {
   let r;
-  try { r = await fetch('/api/' + path, { method, headers: body ? { 'content-type': 'application/json' } : {}, body: body && JSON.stringify(body) }); } catch { throw Error(OFF); }
-  const j = await r.json().catch(() => null); if (!j) throw Error(OFF);
-  if (!r.ok) throw Object.assign(Error(MSG[j.error] || OFF), { code: j.error, data: j });
+  try { r = await fetch('/api/' + path, { method, headers: body ? { 'content-type': 'application/json' } : {}, body: body && JSON.stringify(body) }); } catch { throw Error(tr(OFF)); }
+  const j = await r.json().catch(() => null); if (!j) throw Error(tr(OFF));
+  if (!r.ok) throw Object.assign(Error(tr(MSG[j.error] || OFF)), { code: j.error, data: j });
   return j;
 }
 async function stretch(email, pw) {
@@ -45,13 +46,13 @@ async function run() {
   let ok = false;
   try {
     let j = await call('GET', 'save');
-    if (j.email === null) { leave(); throw Error('Phiên đăng nhập đã hết. Đăng nhập lại để đồng bộ.'); }
+    if (j.email === null) { leave(); throw Error(tr('Phiên đăng nhập đã hết. Đăng nhập lại để đồng bộ.')); }
     for (let i = 0; i < 4 && !ok; i++) {
       const m = P.merge(P.S, j.data || {}); P.replace(m);
       if (j.data && JSON.stringify(P.clean(j.data)) === JSON.stringify(m)) { ok = true; break; }
       try { await call('PUT', 'save', { rev: j.rev, data: m }); ok = true; } catch (e) { if (e.code !== 'stale') throw e; j = e.data; }
     }
-    acc.err = ok ? '' : OFF;
+    acc.err = ok ? '' : tr(OFF);
   } catch (e) { acc.err = e.message; }
   done(); return ok;
 }
