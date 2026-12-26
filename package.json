@@ -6,6 +6,7 @@
     "start": "npx wrangler@4 d1 migrations apply cat-in-office-chaos --local --env dev && npx wrangler@4 dev --env dev --port 8790",
     "rooms": "node tools/bot.mjs",
     "rooms:write": "node tools/bot.mjs write",
+    "lang": "node tools/lang.mjs",
     "check": "node tools/check.mjs",
     "deploy": "npx wrangler@4 deploy --env=\"\""
   },

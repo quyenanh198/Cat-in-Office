@@ -3,10 +3,11 @@ import { CATS, ITEMS } from './items.js';
 import { HATS } from './art.js';
 import { LEVELS } from './levels.js';
 import { OFFICES } from './offices.js';
-import { NOTES, FACTIONS } from './secrets.js';
+import { NOTES, FACTIONS, ALLY, ENDS, TRUST } from './secrets.js';
+import { clean as office } from './custom.js';
 
 const KEY = 'meoquay.v1';
-const blank = () => ({ v: 1, of: {}, notes: [], safe: false, lv: {}, day: {}, mis: {}, own: [], ot: 0, st: { ruin: 0, score: 0, combo: 0 }, cat: 'muop', hat: '', at: 0, cnt: { d: '', c: {} }, set: { snd: false, shake: true } });
+const blank = () => ({ v: 1, of: {}, notes: [], safe: false, give: { at: 0, m: {} }, ends: [], mine: null, lv: {}, day: {}, mis: {}, own: [], ot: 0, st: { ruin: 0, score: 0, combo: 0 }, cat: 'muop', hat: '', at: 0, cnt: { d: '', c: {} }, set: { snd: false, shake: true } });
 const num = (v, max = 1e9) => Number.isFinite(v) ? Math.max(0, Math.min(max, Math.floor(v))) : 0;
 const DAY = /^\d{4}-\d\d-\d\d$/;
 const pair = v => Array.isArray(v) ? [num(v[0], 3), num(v[1])] : [0, 0];
@@ -21,6 +22,8 @@ export function clean(o) {
   for (const [k, v] of Object.entries(o.lv || {})) if (LEVELS[k]) s.lv[k] = pair(v);
   for (const [k, v] of Object.entries(o.of || {})) if (OFFICES[k]) s.of[k] = pair(v);
   s.notes = [...new Set(Array.isArray(o.notes) ? o.notes : [])].filter(i => Object.hasOwn(NOTES, i)); s.safe = !!o.safe;
+  s.ends = [...new Set(Array.isArray(o.ends) ? o.ends : [])].filter(i => Object.hasOwn(ENDS, i)); const d = office(o.mine?.d); if (d) s.mine = { at: num(o.mine.at, 1e14), d };
+  s.give.at = num(o.give?.at, 1e14); for (const [k, v] of Object.entries(o.give?.m || {})) if (Object.hasOwn(NOTES, k) && Object.hasOwn(ALLY, v)) s.give.m[k] = v;
   for (const [k, v] of Object.entries(o.day || {})) if (DAY.test(k)) s.day[k] = pair(v);
   for (const [k, v] of Object.entries(o.mis || {})) if (DAY.test(k) && Array.isArray(v)) s.mis[k] = [...new Set(v)].filter(i => MISSIONS[i]).slice(0, 3);
   s.own = [...new Set(Array.isArray(o.own) ? o.own : [])].filter(i => CATS[i]?.p || HATS[i]?.p);
@@ -32,6 +35,7 @@ export function clean(o) {
 export function merge(a, b) {
   a = clean(a); b = clean(b); const s = clean(a), top = (x = [0, 0], y = [0, 0]) => [Math.max(x[0], y[0]), Math.max(x[1], y[1])];
   for (const k in b.lv) s.lv[k] = top(a.lv[k], b.lv[k]); for (const k in b.of) s.of[k] = top(a.of[k], b.of[k]); s.notes = [...new Set([...a.notes, ...b.notes])]; s.safe = a.safe || b.safe;
+  s.ends = [...new Set([...a.ends, ...b.ends])]; if (b.give.at > a.give.at) s.give = b.give; if ((b.mine?.at || 0) > (a.mine?.at || 0)) s.mine = b.mine; // whole design and whole set of deliveries: the later one wins
   for (const k in b.day) s.day[k] = top(a.day[k], b.day[k]);
   for (const k in b.mis) s.mis[k] = [...new Set([...(a.mis[k] || []), ...b.mis[k]])].slice(0, 3);
   s.own = [...new Set([...a.own, ...b.own])]; s.ot = Math.max(a.ot, b.ot); for (const k in s.st) s.st[k] = Math.max(a.st[k], b.st[k]);
@@ -51,7 +55,7 @@ export const today = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth
 export const dayNo = (s = today()) => Math.round(Date.parse(s + 'T00:00:00Z') / 864e5);
 export const stars = () => Object.values(S.lv).reduce((n, v) => n + v[0], 0);
 export function fish() {
-  let n = stars() * 10 + S.ot * 5 + S.notes.length * 10 + Object.keys(FACTIONS).filter(solved).length * 50 + (S.safe ? 200 : 0); for (const v of Object.values(S.of)) n += v[0] * 20; for (const v of Object.values(S.day)) if (v[0]) n += 15 + v[0] * 10; for (const v of Object.values(S.mis)) n += v.length * 15;
+  let n = stars() * 10 + S.ot * 5 + S.notes.length * 10 + Object.keys(FACTIONS).filter(solved).length * 50 + (S.safe ? 200 : 0) + S.ends.length * 50; for (const v of Object.values(S.of)) n += v[0] * 20; for (const v of Object.values(S.day)) if (v[0]) n += 15 + v[0] * 10; for (const v of Object.values(S.mis)) n += v.length * 15;
   for (const i of S.own) n -= CATS[i]?.p || HATS[i]?.p || 0; return Math.max(0, n);
 }
 export function streak() { let n = 0, d = dayNo(); const has = i => S.day[new Date(i * 864e5).toISOString().slice(0, 10)]?.[0]; if (!has(d)) d--; while (has(d)) { n++; d--; } return n; }
@@ -62,6 +66,12 @@ export const inFile = f => Object.keys(NOTES).filter(i => NOTES[i].f === f);
 export const solved = f => inFile(f).every(i => S.notes.includes(i));
 export const floorNotes = k => Object.keys(NOTES).filter(i => NOTES[i].o === k);
 export function found(i) { if (S.notes.includes(i) || !NOTES[i]) return false; S.notes.push(i); save(); return true; }
+// Notes handed to factions. Enough of them and that faction helps the cat.
+export const trust = f => Object.entries(S.give.m).filter(([k, v]) => v === f && S.notes.includes(k)).length;
+export function give(i, f) { if (ALLY[f]) S.give.m[i] = f; else delete S.give.m[i]; S.give.at = Date.now(); save(); }
+export const ally = () => Object.keys(ALLY).map(f => [f, trust(f)]).filter(v => v[1] >= TRUST).sort((a, b) => b[1] - a[1])[0]?.[0] || '';
+export function canEnd(k) { const E = ENDS[k]; return S.safe && (E.f ? trust(E.f) >= E.need : k === 'b' ? solved('c') : !Object.keys(S.give.m).length && S.notes.length >= 24); }
+export function end(k) { if (!canEnd(k)) return; if (!S.ends.includes(k)) S.ends.push(k); save(); }
 export const openFloor = k => !k || (S.of[k - 1]?.[0] || 0) > 0;
 // An unfinished office floor: the list of moves, replayed on return
 const RUN = 'meoquay.run';
