@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cat in Office - Chaos</title>
+<meta name="description" content="Thả một con mèo vào văn phòng sau giờ làm. Phá mọi thứ, tìm ghi chú mật, lật tẩy các phe nhóm. Chơi ngay trên trình duyệt.">
+<meta name="theme-color" content="#24443f">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="cv" tabindex="0" aria-label="Phòng chơi. Kéo rồi thả để mèo nhảy, hoặc dùng phím mũi tên và phím cách."></canvas>
+<svg hidden><defs>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2 3 6.6 7.2.8-5.4 4.8 1.5 7.1-6.3-3.6-6.3 3.6 1.5-7.1L1.8 9.400 9 8.600z"/></symbol>
+<symbol id="i-paw" viewBox="0 0 24 24"><ellipse cx="5" cy="11" rx="2.3" ry="3"/><ellipse cx="9.500" cy="6.500" rx="2.3" ry="3.2"/><ellipse cx="15" cy="6.500" rx="2.3" ry="3.2"/><ellipse cx="19.300" cy="11" rx="2.3" ry="3"/><path d="M12.200 11c3 0 6 4 6 7 0 2.200-1.600 3-3.200 2.700-2-.4-3.700-.4-5.600 0C7.800 21 6.200 20.200 6.200 18c0-3 3-7 6-7z"/></symbol>
+<symbol id="i-fish" viewBox="0 0 24 24"><path d="M1 12c3-5 10-7 15-1l6-5c-1 4-1 8 0 12l-6-5c-5 6-12 4-15-1z"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="m15 4-8 8 8 8" fill="none" stroke="currentColor" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</defs></svg>
+
+<div id="hud" hidden>
+  <div class="bar"><button class="ic" id="b-pause" aria-label="Tạm dừng"><svg><use href="#i-pause"/></svg></button>
+    <div class="dmg"><small id="where">Thiệt hại</small><b id="score">0 ₫</b><i class="meter" id="meter"><em></em><s></s><s></s></i></div>
+    <button class="boss" data-boss>Sếp tới!</button></div>
+  <div class="look"><input type="range" id="pan" min="0" max="1000" value="0" aria-label="Nhìn quanh văn phòng"></div>
+  <div class="foot"><div class="jumps" id="jumps"></div><div id="tip" role="status"></div><button id="b-end" class="go" hidden>Kết thúc ca</button></div>
+</div>
+
+<main id="home" class="screen" hidden>
+  <h1 aria-label="Cat in Office - Chaos"><small>Cat in Office</small><span>C</span><span>H</span><span>A</span><span>O</span><span>S</span></h1>
+  <p class="lead">Phá văn phòng.<br>Lật tẩy các phe nhóm.</p>
+  <button class="go big" id="b-play"></button>
+  <div class="two"><button id="b-day"></button><button id="b-ot"></button></div>
+  <button id="b-files" class="files"></button>
+  <section id="mis" aria-label="Việc hôm nay"></section>
+  <nav><button id="b-map">Các tầng</button><button id="b-cats">Đàn mèo</button><button id="b-set">Cài đặt</button></nav>
+</main>
+
+<main id="map" class="screen sheet" hidden><header><button class="ic" data-home aria-label="Về trang đầu"><svg><use href="#i-back"/></svg></button><h2>Toà nhà</h2><span class="purse"></span></header><div id="floors"></div></main>
+<main id="cats" class="screen sheet" hidden><header><button class="ic" data-home aria-label="Về trang đầu"><svg><use href="#i-back"/></svg></button><h2>Đàn mèo</h2><span class="purse"></span></header><div id="catlist"></div><h3>Phụ kiện</h3><div id="hatlist"></div></main>
+<main id="files" class="screen sheet" hidden><header><button class="ic" data-home aria-label="Về trang đầu"><svg><use href="#i-back"/></svg></button><h2>Hồ sơ mật</h2><span class="purse"></span></header><div id="filelist"></div></main>
+<main id="set" class="screen sheet" hidden><header><button class="ic" data-home aria-label="Về trang đầu"><svg><use href="#i-back"/></svg></button><h2>Cài đặt</h2></header>
+  <label class="row"><span>Âm thanh<small>Mặc định tắt, vì bạn đang ở văn phòng.</small></span><input type="checkbox" id="s-snd"></label>
+  <label class="row"><span>Rung màn hình<small>Tắt nếu thấy chóng mặt.</small></span><input type="checkbox" id="s-shake"></label>
+  <div class="row"><span>Phím tắt<small>Mũi tên để ngắm, phím cách để nhảy hoặc dùng chiêu, B để gọi bảng tính, Esc để tạm dừng.</small></span></div>
+  <h3>Tài khoản</h3><div id="acc"></div>
+</main>
+
+<div id="pause" class="veil" hidden><div class="card" role="dialog" aria-modal="true" aria-label="Tạm dừng"><h2>Tạm dừng</h2><p id="p-say"></p><button class="go" id="p-go">Chơi tiếp</button><button id="p-re">Chơi lại phòng này</button><button id="p-out">Rời phòng</button></div></div>
+<div id="note" class="veil" hidden><div class="memo" role="dialog" aria-modal="true" aria-labelledby="n-h"></div></div>
+<div id="over" class="veil" hidden><div class="report" role="dialog" aria-modal="true" aria-labelledby="r-h"></div></div>
+<div id="toast" role="status"></div>
+
+<div id="boss" hidden>
+  <div class="xb"><b>Tổng hợp chi phí Q4 (bản cuối) (2)</b><button data-boss>Sếp đi rồi</button></div><div class="xf"><i>D14</i><span>=SUM(D2:D13)</span></div><div class="xt"><table></table></div><div class="xs"><b>Chi phí</b><span>Nhân sự</span><span>Dự phòng</span></div>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

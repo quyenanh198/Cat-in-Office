@@ -1,0 +1,19 @@
+// The game as static files plus a small Worker for accounts. Deploy: see README.md
+{
+  "name": "cat-in-office-chaos",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-08-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "catinoffice.lazybutts.com", "custom_domain": true }],
+  "assets": { "directory": "game", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  // Accounts stay off in production until a real database is bound here, see README.md:
+  // "d1_databases": [{ "binding": "DB", "database_name": "cat-in-office-chaos", "database_id": "<id>", "migrations_dir": "migrations" }],
+  "env": {
+    // Local only (npm start), with a local database
+    "dev": {
+      "routes": [],
+      "d1_databases": [{ "binding": "DB", "database_name": "cat-in-office-chaos", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }]
+    }
+  }
+}

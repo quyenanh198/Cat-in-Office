@@ -1,0 +1,8 @@
+CREATE TABLE users (id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT NOT NULL UNIQUE, salt TEXT NOT NULL, hash TEXT NOT NULL, recovery TEXT NOT NULL, at INTEGER NOT NULL);
+CREATE TABLE sessions (token TEXT PRIMARY KEY, user_id INTEGER NOT NULL, expires INTEGER NOT NULL);
+CREATE INDEX sessions_user ON sessions (user_id);
+CREATE INDEX sessions_expires ON sessions (expires);
+CREATE TABLE saves (user_id INTEGER PRIMARY KEY, rev INTEGER NOT NULL, data TEXT NOT NULL, at INTEGER NOT NULL);
+CREATE TABLE tries (k TEXT NOT NULL, at INTEGER NOT NULL);
+CREATE INDEX tries_k ON tries (k);
+CREATE INDEX tries_at ON tries (at);
