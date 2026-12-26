@@ -3,3 +3,7 @@
   X-Content-Type-Options: nosniff
   Referrer-Policy: same-origin
   Cache-Control: no-cache
+
+# Keeps Cloudflare from adding its analytics script to the page, which the policy above blocks anyway
+/
+  Cache-Control: no-transform
